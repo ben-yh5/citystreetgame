@@ -23,6 +23,18 @@ function landmarkType(tags) {
     return 'Landmark';
 }
 
+// Overpass regularly answers 429/502/503/504 under load; a retry or two usually gets through
+async function fetchOverpass(query, attempts = 3) {
+    for (let attempt = 1; ; attempt++) {
+        const response = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: query });
+        if (response.ok) return response.json();
+        if (![429, 502, 503, 504].includes(response.status) || attempt === attempts) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        await new Promise(resolve => setTimeout(resolve, attempt * 2000));
+    }
+}
+
 export async function fetchLandmarks(boundaries) {
     const mainBoundary = getLargestPolygon(boundaries);
     const ring = mainBoundary.coordinates[0];
@@ -33,23 +45,22 @@ export async function fetchLandmarks(boundaries) {
     const clauses = LANDMARK_FILTERS
         .map(([key, regex]) => `nwr["name"]["wikidata"]["${key}"~"${regex}"](${bbox});`)
         .join('');
-    // center gives a point for ways/relations; bb gives their extent so a click anywhere
-    // inside a large park or campus counts as on target
-    const query = `[out:json][timeout:60];(${clauses});out tags center bb;`;
+    // bb gives ways/relations their extent, so a click anywhere inside a large park or
+    // campus counts as on target (Overpass allows only one of center/bb/geom)
+    const query = `[out:json][timeout:60];(${clauses});out tags bb;`;
 
-    const response = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: query });
-    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-    const osmData = await response.json();
+    const osmData = await fetchOverpass(query);
 
     const byName = new Map();
     for (const el of osmData.elements) {
-        const lat = el.lat ?? el.center?.lat;
-        const lng = el.lon ?? el.center?.lon;
+        const b = el.bounds;
+        const lat = el.lat ?? (b && (b.minlat + b.maxlat) / 2);
+        const lng = el.lon ?? (b && (b.minlon + b.maxlon) / 2);
         if (lat == null || lng == null) continue;
         if (!pointInPolygon([lng, lat], mainBoundary)) continue;
 
-        const bounds = el.bounds
-            ? { south: el.bounds.minlat, west: el.bounds.minlon, north: el.bounds.maxlat, east: el.bounds.maxlon }
+        const bounds = b
+            ? { south: b.minlat, west: b.minlon, north: b.maxlat, east: b.maxlon }
             : { south: lat, west: lng, north: lat, east: lng };
 
         // A station or museum is often mapped as both a node and a building; keep the larger one
