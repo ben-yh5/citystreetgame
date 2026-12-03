@@ -63,6 +63,7 @@ The app is fully static — no backend process needs to be running for any game 
 - Player submits cues: direction + street name → validated against the client-side graph
 
 ### Seattle OSM Data Cache
+- `public/data/osm/seattle-landmarks.json` is the raw Overpass landmarks response, refreshed by the same script and workflow (see Find Landmarks Mode)
 - `public/data/osm/seattle-ways.json` is a static snapshot of the Overpass response for Seattle's street ways, clipped to Seattle's city-limit bbox (+ small buffer)
 - Refreshed monthly by `.github/workflows/fetch-seattle-osm.yml`, which runs `scripts/fetch-seattle-osm.mjs`
 - The city boundary is still fetched live from Nominatim on every city selection (cheap, not the reliability bottleneck) and used to filter the cached ways via point-in-polygon, same as the live-Overpass path
@@ -80,7 +81,9 @@ The app is fully static — no backend process needs to be running for any game 
 ### Find Landmarks Mode
 - `fetchLandmarks()` queries named museums, attractions, parks, stadiums, stations, universities, hospitals, theatres, libraries etc. that carry a `wikidata` tag — the tag is the notability filter that keeps every pocket park out
 - Uses `out tags bb` (Overpass allows only one of `center`/`bb`/`geom`); ways/relations get their center from the bbox, and the bbox is the scoring target, so a click anywhere inside a park or campus scores 0m
-- Fetched lazily on entering the mode, kept in `state.landmarks` with `state.landmarksBoundaries` (refetched when `cityBoundaries` changes); not cached for Seattle, so each page load pays a ~30s Overpass query
+- Fetched lazily on entering the mode, kept in `state.landmarks` with `state.landmarksBoundaries` (refetched when `cityBoundaries` changes)
+- Seattle reads `public/data/osm/seattle-landmarks.json` instead (same `isSeattle()` OSM-ID match as streets, live fallback on failure); other cities pay a ~30s live Overpass query
+- `buildLandmarksQuery(bbox)` is shared with the cache script, which passes the same expanded bbox it uses for streets; the runtime boundary filter trims it
 - Shares `userGuessMarker` / `hasPlacedGuess` / the `guess-line` layer with intersections mode
 
 ## Deployment
