@@ -521,10 +521,12 @@ export async function restoreGame(data) {
             saveGameState();
         };
 
-        if (state.map.loaded()) {
+        // map.loaded() (and isStyleLoaded()) also wait on tiles, so they go false during any
+        // pan or resize after 'load' has already fired, and 'load' never fires again
+        if (state.mapLoaded) {
             finishRestore();
         } else {
-            state.map.on('load', finishRestore);
+            state.map.once('load', finishRestore);
         }
     } catch (error) {
         console.error('Error restoring last session:', error);

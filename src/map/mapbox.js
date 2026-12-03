@@ -26,6 +26,7 @@ export function initMap() {
     }), 'top-right');
 
     state.map.on('load', () => {
+        state.mapLoaded = true;
         console.log('Map loaded');
     });
 

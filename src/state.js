@@ -2,6 +2,7 @@
 export const state = {
     // Mapbox
     map: null,
+    mapLoaded: false, // set once by the map's 'load' event, which never fires again
 
     // Game Data
     cityBoundaries: null,
