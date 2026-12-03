@@ -16,7 +16,10 @@ async function ensureLandmarks() {
     const boundaries = state.cityBoundaries;
     setLoadingState(true, 'Fetching landmarks...');
     try {
-        const landmarks = await fetchLandmarks(boundaries);
+        const landmarks = await fetchLandmarks(boundaries, {
+            osmId: state.selectedCityOsmId,
+            osmType: state.selectedCityOsmType,
+        });
         if (boundaries !== state.cityBoundaries) return false; // a different city was loaded meanwhile
         state.landmarks = landmarks;
         state.landmarksBoundaries = boundaries;

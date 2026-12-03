@@ -1,4 +1,5 @@
 import { getLargestPolygon, pointInPolygon } from '../utils/geo.js';
+import { isSeattle } from './osm.js';
 
 // Requiring a wikidata tag keeps the pool to places notable enough to be worth knowing,
 // instead of every pocket park and clinic in the city.
@@ -35,21 +36,41 @@ async function fetchOverpass(query, attempts = 3) {
     }
 }
 
-export async function fetchLandmarks(boundaries) {
-    const mainBoundary = getLargestPolygon(boundaries);
-    const ring = mainBoundary.coordinates[0];
-    const lngs = ring.map(c => c[0]);
-    const lats = ring.map(c => c[1]);
-    const bbox = `${Math.min(...lats)},${Math.min(...lngs)},${Math.max(...lats)},${Math.max(...lngs)}`;
-
+// Shared with scripts/fetch-seattle-osm.mjs so the Seattle cache matches a live response
+export function buildLandmarksQuery({ south, west, north, east }) {
     const clauses = LANDMARK_FILTERS
-        .map(([key, regex]) => `nwr["name"]["wikidata"]["${key}"~"${regex}"](${bbox});`)
+        .map(([key, regex]) => `nwr["name"]["wikidata"]["${key}"~"${regex}"](${south},${west},${north},${east});`)
         .join('');
     // bb gives ways/relations their extent, so a click anywhere inside a large park or
     // campus counts as on target (Overpass allows only one of center/bb/geom)
-    const query = `[out:json][timeout:60];(${clauses});out tags bb;`;
+    return `[out:json][timeout:60];(${clauses});out tags bb;`;
+}
 
-    const osmData = await fetchOverpass(query);
+async function fetchCachedSeattleLandmarks() {
+    const response = await fetch(`${import.meta.env.BASE_URL}data/osm/seattle-landmarks.json`);
+    if (!response.ok) throw new Error(`Cache fetch failed: HTTP ${response.status}`);
+    return response.json();
+}
+
+async function loadLandmarkElements(boundaries, cityMeta) {
+    if (isSeattle(cityMeta)) {
+        try {
+            return await fetchCachedSeattleLandmarks();
+        } catch (error) {
+            console.warn('Failed to load cached Seattle landmarks, falling back to live Overpass:', error);
+        }
+    }
+    const ring = getLargestPolygon(boundaries).coordinates[0];
+    const lngs = ring.map(c => c[0]);
+    const lats = ring.map(c => c[1]);
+    return fetchOverpass(buildLandmarksQuery({
+        south: Math.min(...lats), west: Math.min(...lngs), north: Math.max(...lats), east: Math.max(...lngs),
+    }));
+}
+
+export async function fetchLandmarks(boundaries, cityMeta = null) {
+    const mainBoundary = getLargestPolygon(boundaries);
+    const osmData = await loadLandmarkElements(boundaries, cityMeta);
 
     const byName = new Map();
     for (const el of osmData.elements) {

@@ -201,7 +201,7 @@ function boundaryBbox(mainBoundary) {
     };
 }
 
-function isSeattle(cityMeta) {
+export function isSeattle(cityMeta) {
     return cityMeta?.osmType === FALLBACK_SEATTLE.osmType && cityMeta?.osmId === FALLBACK_SEATTLE.osmId;
 }
 
