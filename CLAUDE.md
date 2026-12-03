@@ -3,7 +3,7 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Project Overview
-City Street Game — a browser-based geography game where players test their knowledge of city streets. Three game modes: Name Streets, Find Intersections, Navigate Route (cuesheet).
+City Street Game — a browser-based geography game where players test their knowledge of city streets. Four game modes: Name Streets, Find Intersections, Navigate Route (cuesheet), Find Landmarks.
 
 ## Commands
 
@@ -27,6 +27,7 @@ The app is fully static — no backend process needs to be running for any game 
 - `src/state.js` — single mutable `state` object used everywhere (global state pattern)
 - `src/cache.js` — localStorage save/load
 - `src/api/osm.js` — Overpass API + Nominatim city search; populates `state.streetData` / `state.streetSegmentsData`
+- `src/api/landmarks.js` — `fetchLandmarks()` live Overpass query for notable places (landmarks mode)
 - `src/api/highways.js` — `resolveHighwayNames()` names freeways by route ref ("I-5") and assigns each ramp to one highway
 - `src/api/backend.js` — client wrapper for the unused `backend/` FastAPI service (dead code, not imported)
 - `src/map/mapbox.js` — map setup, layers, tooltips
@@ -36,6 +37,7 @@ The app is fully static — no backend process needs to be running for any game 
 - `src/game/graph.js` — client-side street graph, Dijkstra shortest path, bearing/turn classification (used by cuesheet mode)
 - `src/game/intersectionMode.js` + `src/game/intersections.js` — "Find Intersections" mode: geometric line-segment intersection detection against `state.streetData`
 - `src/game/cuesheet.js` — "Navigate Route" mode, built on `graph.js`
+- `src/game/landmarkMode.js` — "Find Landmarks" mode
 - `src/game/ui.js` — UI updates: mode switching, stats display, loading state
 
 ### Backend Structure (unused — see above)
@@ -74,6 +76,12 @@ The app is fully static — no backend process needs to be running for any game 
 - Unnamed ramps follow the ramp network to a highway: an exit ramp belongs to the highway it leaves (also highway-to-highway ramps), an entrance ramp from a street belongs to the highway it joins
 - Streets mode accepts highway spellings via `parseHighwayName()` ("i5", "Interstate 5", "Highway 99", bare "520")
 - Intersections mode skips freeways (all-motorway streets), since their street crossings are overpasses
+
+### Find Landmarks Mode
+- `fetchLandmarks()` queries named museums, attractions, parks, stadiums, stations, universities, hospitals, theatres, libraries etc. that carry a `wikidata` tag — the tag is the notability filter that keeps every pocket park out
+- Uses `out tags bb` (Overpass allows only one of `center`/`bb`/`geom`); ways/relations get their center from the bbox, and the bbox is the scoring target, so a click anywhere inside a park or campus scores 0m
+- Fetched lazily on entering the mode, kept in `state.landmarks` with `state.landmarksBoundaries` (refetched when `cityBoundaries` changes); not cached for Seattle, so each page load pays a ~30s Overpass query
+- Shares `userGuessMarker` / `hasPlacedGuess` / the `guess-line` layer with intersections mode
 
 ## Deployment
 - GitHub Pages with base path `/citystreetgame/` (see `vite.config.js`)
