@@ -13,6 +13,7 @@ import {
 } from './src/game/core.js';
 import { handleStreetInput, filterFoundItems, autofillNumberedStreets } from './src/game/streets.js';
 import { handleMapClick, submitGuess, nextIntersection } from './src/game/intersectionMode.js';
+import { handleLandmarkClick, submitLandmarkGuess } from './src/game/landmarkMode.js';
 import { addCue, selectDirection, submitCuesheet, skipChallenge, getHint, generateCuesheetChallenge, handleStreetAutocomplete, handleSuggestionKeydown, hideSuggestions, startCustomRoute, cancelCustomRoute, handleCustomRouteClick, continueEditing } from './src/game/cuesheet.js';
 import { setLoadingState } from './src/game/ui.js';
 import { loadGameState, saveGameState } from './src/cache.js';
@@ -32,6 +33,10 @@ document.addEventListener('DOMContentLoaded', function() {
          state.map.on('click', (e) => {
              if (state.gameMode === 'cuesheet' && state._cuesheetCustomPicking) {
                  handleCustomRouteClick(e.lngLat);
+                 return;
+             }
+             if (state.gameMode === 'landmarks') {
+                 handleLandmarkClick(e);
                  return;
              }
              handleMapClick(e);
@@ -90,6 +95,11 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             saveGameState();
         });
+    }
+
+    const submitLandmarkBtn = document.getElementById('submit-landmark-btn');
+    if (submitLandmarkBtn) {
+        submitLandmarkBtn.addEventListener('click', submitLandmarkGuess);
     }
 
     // Intersection mode submit button
@@ -259,6 +269,10 @@ document.addEventListener('DOMContentLoaded', function() {
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && state.gameMode === 'intersections' && state.hasPlacedGuess) {
             submitGuess();
+            return;
+        }
+        if (e.key === 'Enter' && state.gameMode === 'landmarks' && state.hasPlacedGuess) {
+            submitLandmarkGuess();
             return;
         }
 
