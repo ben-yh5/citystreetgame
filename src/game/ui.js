@@ -73,6 +73,10 @@ export function updateStats() {
         
         // Only show the main score - average accuracy in meters
         if (scoreElement) scoreElement.textContent = `${Math.round(avgAccuracy)}m`;
+    } else if (state.gameMode === 'landmarks') {
+        const avgAccuracy = state.landmarkAccuracy.length > 0 ?
+            state.landmarkAccuracy.reduce((sum, acc) => sum + acc, 0) / state.landmarkAccuracy.length : 0;
+        if (scoreElement) scoreElement.textContent = `${Math.round(avgAccuracy)}m`;
     }
 }
 
@@ -104,6 +108,7 @@ export function updateModeUI() {
     updateModeTabs();
     const streetInputContainer = document.getElementById('street-input-container');
     const intersectionDisplayContainer = document.getElementById('intersection-display-container');
+    const landmarkDisplayContainer = document.getElementById('landmark-display-container');
     const autofillSection = document.getElementById('autofill-section');
     const foundItemsSection = document.getElementById('found-items-section');
     const foundListTitle = document.getElementById('found-list-title');
@@ -123,6 +128,7 @@ export function updateModeUI() {
     if (statsSection) statsSection.style.display = '';
     if (foundItemsSec) foundItemsSec.style.display = '';
     if (cuesheetSidebarSection) cuesheetSidebarSection.style.display = 'none';
+    if (landmarkDisplayContainer) landmarkDisplayContainer.style.display = 'none';
 
     if (state.gameMode === 'streets') {
         if (streetInputContainer) streetInputContainer.style.display = 'block';
@@ -189,6 +195,20 @@ export function updateModeUI() {
 
         const cuesheetContainer = document.getElementById('cuesheet-display-container');
         if (cuesheetContainer) cuesheetContainer.style.display = 'block';
+    } else if (state.gameMode === 'landmarks') {
+        if (streetInputContainer) streetInputContainer.style.display = 'none';
+        if (intersectionDisplayContainer) intersectionDisplayContainer.style.display = 'none';
+        if (landmarkDisplayContainer) landmarkDisplayContainer.style.display = 'block';
+        if (autofillSection) autofillSection.style.display = 'none';
+        if (foundItemsSection) foundItemsSection.style.display = 'none';
+        if (scoreLabel) scoreLabel.textContent = 'average accuracy';
+
+        if (foundStat) foundStat.style.display = 'none';
+        if (percentageStat) percentageStat.style.display = 'none';
+        if (totalStat) totalStat.style.display = 'none';
+        if (distanceStat) distanceStat.style.display = 'none';
+
+        setUnfoundStreets(true);
     }
 
     // Hide cuesheet container when not in cuesheet mode
@@ -200,6 +220,7 @@ export function updateModeUI() {
     // Fade in whichever overlay + sidebar content is now active, so mode switches feel seamless
     const activeOverlay = state.gameMode === 'streets' ? streetInputContainer
         : state.gameMode === 'intersections' ? intersectionDisplayContainer
+        : state.gameMode === 'landmarks' ? landmarkDisplayContainer
         : cuesheetContainer;
     fadeIn(activeOverlay);
     fadeIn(state.gameMode === 'cuesheet' ? cuesheetSidebarSection : foundItemsSection);

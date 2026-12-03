@@ -17,6 +17,7 @@
                 <button type="button" class="mode-tab" data-mode="streets">Streets</button>
                 <button type="button" class="mode-tab" data-mode="intersections">Intersections</button>
                 <button type="button" class="mode-tab" data-mode="cuesheet">Route</button>
+                <button type="button" class="mode-tab" data-mode="landmarks">Landmarks</button>
             </div>
             <button type="button" class="current-location" id="current-location-label">No area loaded</button>
         </div>
@@ -160,6 +161,17 @@
                 </div>
             </div>
             
+            <!-- Landmark Mode Display -->
+            <div class="input-container" id="landmark-display-container" style="display: none;">
+                <div class="intersection-display">
+                    <div class="intersection-label">Find Landmark:</div>
+                    <div class="intersection-name" id="target-landmark"></div>
+                    <div class="landmark-type" id="target-landmark-type"></div>
+                    <button id="submit-landmark-btn" class="submit-button" style="display: none;">Submit Guess</button>
+                    <div class="intersection-instructions landmark-instructions">Click on the map to place your guess</div>
+                </div>
+            </div>
+
             <!-- Cuesheet Mode Display (compact overlay) -->
             <div class="input-container" id="cuesheet-display-container" style="display: none;">
                 <div class="cuesheet-display">

@@ -21,6 +21,9 @@ export function saveGameState() {
             foundIntersections: Array.from(state.foundIntersections),
             intersectionScore: state.intersectionScore,
             intersectionAccuracy: state.intersectionAccuracy,
+            foundLandmarks: Array.from(state.foundLandmarks),
+            landmarkScore: state.landmarkScore,
+            landmarkAccuracy: state.landmarkAccuracy,
         };
 
         localStorage.setItem(CACHE_KEY, JSON.stringify(data));

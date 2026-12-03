@@ -25,6 +25,7 @@ import {
 } from '../utils/geo.js';
 import { saveGameState } from '../cache.js';
 import { nextIntersection } from './intersectionMode.js';
+import { nextLandmark, clearReveal } from './landmarkMode.js';
 import { addStreetToList, setSaveState } from './streets.js';
 import { generateCuesheetChallenge, cleanupCuesheetMapLayers } from './cuesheet.js';
 
@@ -48,6 +49,11 @@ export function resetGame(fullReload = true) {
     state.intersectionAccuracy = [];
     state.hasPlacedGuess = false;
     state.validIntersectionLocations = [];
+    state.foundLandmarks.clear();
+    state.landmarkScore = 0;
+    state.landmarkAccuracy = [];
+    state.currentLandmark = null;
+    clearReveal();
 
     // Clean up intersection mode elements
     if (state.userGuessMarker) {
@@ -92,6 +98,8 @@ export function resetGame(fullReload = true) {
         nextIntersection();
     } else if (state.gameMode === 'cuesheet') {
         generateCuesheetChallenge();
+    } else if (state.gameMode === 'landmarks') {
+        nextLandmark();
     }
 
     updateStats();
@@ -467,6 +475,9 @@ export async function restoreGame(data) {
     state.foundIntersections = new Set(data.foundIntersections || []);
     state.intersectionScore = data.intersectionScore || 0;
     state.intersectionAccuracy = data.intersectionAccuracy || [];
+    state.foundLandmarks = new Set(data.foundLandmarks || []);
+    state.landmarkScore = data.landmarkScore || 0;
+    state.landmarkAccuracy = data.landmarkAccuracy || [];
 
     updateModeUI();
     const difficultySelect = document.getElementById('difficulty-select');
@@ -501,6 +512,8 @@ export async function restoreGame(data) {
                 nextIntersection();
             } else if (state.gameMode === 'cuesheet') {
                 generateCuesheetChallenge();
+            } else if (state.gameMode === 'landmarks') {
+                nextLandmark();
             }
 
             updateModeUI();
@@ -508,10 +521,12 @@ export async function restoreGame(data) {
             saveGameState();
         };
 
-        if (state.map.loaded()) {
+        // map.loaded() (and isStyleLoaded()) also wait on tiles, so they go false during any
+        // pan or resize after 'load' has already fired, and 'load' never fires again
+        if (state.mapLoaded) {
             finishRestore();
         } else {
-            state.map.on('load', finishRestore);
+            state.map.once('load', finishRestore);
         }
     } catch (error) {
         console.error('Error restoring last session:', error);

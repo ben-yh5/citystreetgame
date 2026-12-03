@@ -1,5 +1,5 @@
-// Refreshes the static Seattle OSM cache used by src/api/osm.js as a
-// fallback for the live Overpass call. Run manually with `node
+// Refreshes the static Seattle OSM caches used by src/api/osm.js (streets) and
+// src/api/landmarks.js (landmarks) in place of the live Overpass calls. Run manually with `node
 // scripts/fetch-seattle-osm.mjs`, or on a schedule via
 // .github/workflows/fetch-seattle-osm.yml.
 //
@@ -11,6 +11,7 @@ import { writeFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { getLargestPolygon } from '../src/utils/geo.js';
+import { buildLandmarksQuery } from '../src/api/landmarks.js';
 
 const SEATTLE = {
     name: 'Seattle',
@@ -57,9 +58,7 @@ function computeExpandedBbox(boundaries) {
 
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
-async function fetchWays(bbox, attempts = 3) {
-    const query = buildOverpassQuery(bbox);
-
+async function fetchOverpass(query, attempts = 3) {
     for (let attempt = 1; attempt <= attempts; attempt++) {
         const response = await fetch('https://overpass-api.de/api/interpreter', {
             method: 'POST',
@@ -88,7 +87,7 @@ async function main() {
 
     console.log('Fetching Seattle street ways from Overpass...');
     const bbox = computeExpandedBbox(boundary);
-    const osmData = await fetchWays(bbox);
+    const osmData = await fetchOverpass(buildOverpassQuery(bbox));
 
     const wayCount = osmData.elements?.length ?? 0;
     if (wayCount < 1000) {
@@ -96,8 +95,17 @@ async function main() {
     }
     console.log(`Overpass returned ${wayCount} elements.`);
 
+    console.log('Fetching Seattle landmarks from Overpass...');
+    const landmarkData = await fetchOverpass(buildLandmarksQuery(bbox));
+    const landmarkCount = landmarkData.elements?.length ?? 0;
+    if (landmarkCount < 50) {
+        throw new Error(`Overpass returned only ${landmarkCount} landmarks — refusing to overwrite cache with a suspiciously small result`);
+    }
+    console.log(`Overpass returned ${landmarkCount} landmarks.`);
+
     await mkdir(OUT_DIR, { recursive: true });
     await writeFile(path.join(OUT_DIR, 'seattle-ways.json'), JSON.stringify(osmData));
+    await writeFile(path.join(OUT_DIR, 'seattle-landmarks.json'), JSON.stringify(landmarkData));
 
     console.log(`Wrote cache file to ${OUT_DIR}`);
 }
